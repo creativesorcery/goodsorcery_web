@@ -172,6 +172,10 @@ jobs:
     environment:
       name: production
       url: https://${{ vars.GOODSORCERY_HOST }}
+    # One deploy at a time: a running deploy is never cancelled, so Kamal
+    # always finishes (or fails) cleanly before the next one starts. While one
+    # runs, GitHub holds at most one more in the queue, and a newer push
+    # replaces it there.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -183,7 +187,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Checks finish in any order, so an older commit's deploy can reach the
+      # queue after a newer one has already gone out. Deploy only the commit
+      # that is still main's head, so production never steps back. (Roll back
+      # with bin/kamal rollback or a revert, as docs/DEPLOYMENT.md says.)
+      - name: Skip unless this commit is still the head of main
+        id: head
+        run: |
+          head="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping deploy of $GITHUB_SHA: main is now at $head, which deploys in its own run"
+          fi
+
       - name: Set up Ruby
+        if: steps.head.outputs.current == 'true'
         uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         with:
           bundler-cache: true
@@ -192,6 +212,7 @@ jobs:
           cache-version: deploy
 
       - name: Set up SSH
+        if: steps.head.outputs.current == 'true'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -205,6 +226,7 @@ jobs:
           printf 'Host *\n  StrictHostKeyChecking yes\n  PreferredAuthentications publickey\n' > ~/.ssh/config
 
       - name: Deploy with Kamal
+        if: steps.head.outputs.current == 'true'
         env:
           KAMAL_WEB_HOST: ${{ secrets.KAMAL_WEB_HOST }}
           KAMAL_SSH_PORT: ${{ secrets.KAMAL_SSH_PORT }}
