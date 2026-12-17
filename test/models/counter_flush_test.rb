@@ -38,11 +38,14 @@ class CounterFlushTest < ActiveSupport::TestCase
   test "a closed session releases the lock" do
     other = new_session
     other.execute("SELECT pg_advisory_lock(#{CounterFlush::FLUSH_LOCK}, 1)")
+    backend = other.select_value("SELECT pg_backend_pid()")
     other.disconnect!
 
-    # Postgres releases a closed session's locks once its backend exits,
-    # which happens shortly after the disconnect, not during it.
-    assert wait_until_lock_free, "the lock was still held 5 s after the session closed"
+    # Postgres releases a closed session's locks once its backend exits, which
+    # happens after the disconnect, not during it, and on a busy CI runner can
+    # take seconds. Wait for that exit, then the lock must already be free.
+    assert wait_until_backend_exits(backend), "the closed session's backend was still running 30 s later"
+    assert lock_free?, "the closed session's backend exited but the lock was still held"
     assert_equal :ran, CounterFlush.exclusively { :ran }
   end
 
@@ -66,9 +69,9 @@ class CounterFlushTest < ActiveSupport::TestCase
       ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(ActiveRecord::Base.connection_db_config.configuration_hash)
     end
 
-    def wait_until_lock_free(timeout: 5)
+    def wait_until_backend_exits(pid, timeout: 30)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-      until lock_free?
+      while CounterFlush.connection.select_value("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = #{Integer(pid)})")
         return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
         sleep 0.02
