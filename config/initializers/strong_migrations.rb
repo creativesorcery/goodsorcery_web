@@ -7,8 +7,8 @@
 StrongMigrations.start_after = 20261108000005
 
 # Run the checks for the oldest Postgres self-hosters may run (README:
-# "14 or newer"), even though development and hosted run a newer one.
-StrongMigrations.target_version = 14
+# "15 or newer"), even though development and hosted run a newer one.
+StrongMigrations.target_version = 15
 
 # Fail fast instead of queueing behind ingest traffic. A migration that can't
 # get its lock in time is retried, then fails, and the previous release keeps

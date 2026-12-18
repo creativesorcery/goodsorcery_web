@@ -108,7 +108,8 @@ the way back from a bad upgrade is restoring the backup taken before it.
 
 ### 7. Postgres compatibility
 
-Support Postgres 14 and newer (`StrongMigrations.target_version`). Extensions
+Support Postgres 15 and newer (`StrongMigrations.target_version`; strong_migrations 3
+supports nothing older). Extensions
 must ship with standard Postgres (contrib, like `pg_trgm`) and be added with
 `enable_extension`. A new extension needs a release note, since managed
 Postgres services may require turning it on first.
@@ -127,7 +128,7 @@ alternative when an operation could lock or rewrite a table. Settings are in
 `config/initializers/strong_migrations.rb`:
 
 - `start_after`: older migrations shipped before the checks and are skipped.
-- `target_version = 14`: checks assume the oldest supported Postgres.
+- `target_version = 15`: checks assume the oldest supported Postgres.
 - `lock_timeout` 10 seconds with 3 retries: a migration fails rather than
   queue behind ingest traffic. The previous release keeps running and the
   next boot tries again.

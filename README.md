@@ -90,7 +90,7 @@ is documented in [docs/INGEST_API.md](docs/INGEST_API.md).
 |---|---|---|---|
 | Ruby | 4.0.10 | everything | Pinned in `.ruby-version`. With rbenv: `rbenv install 4.0.10`. |
 | Bundler | ships with Ruby | everything | `bin/setup` runs `bundle install`. |
-| PostgreSQL | 14 or newer (the Kamal setup uses 18) | everything | Migrations enable the `pg_trgm` extension (trigram search), which some distributions ship in a separate contrib package. |
+| PostgreSQL | 15 or newer (the Kamal setup uses 18) | everything | Migrations enable the `pg_trgm` extension (trigram search), which some distributions ship in a separate contrib package. |
 | Valkey or Redis | Valkey 7.2 or newer, or Redis 7.0 or newer (the Kamal setup uses Valkey 9.1) | production only | Sidekiq jobs, the cache store and Action Cable: one server, or one each with `REDIS_CACHE_URL` and `REDIS_CABLE_URL`. Sidekiq 8 refuses older versions. Development and test need neither. |
 | Google Chrome | current | system tests only | `bin/rails test:system` drives headless Chrome through Selenium. |
 
@@ -272,7 +272,7 @@ TEST_DB_SUFFIX=_mine bin/rails db:test:prepare test
 | Web | `./bin/thrust ./bin/rails server` (the Docker image's default) | Puma behind Thruster on port 80. `bin/docker-entrypoint` runs `bin/rails db:prepare` (create and migrate) before the server starts. |
 | Jobs | `bundle exec sidekiq -C config/sidekiq.yml` | **Required.** Ingest is accepted by the web process but **processed** by Sidekiq. Queues, by weight: `ingest` (3), `counters` (3, the 10-second counter flush), `apm` (2, performance data), `default` (2, includes the uptime scheduler), `alerts` (2), `uptime` (2, the checks), `mailers` (1). It also runs the scheduled jobs. A process that leaves a queue out silently stops that work. |
 | Valkey or Redis | Kamal accessories (three Valkey instances), or external | Valkey 7.2+ or Redis 7.0+. Sidekiq's server must not evict keys (`maxmemory-policy noeviction`) and should persist them; the cache store and Action Cable can have their own servers (`REDIS_CACHE_URL`, `REDIS_CABLE_URL`). |
-| Postgres | Kamal accessory, or external | 14 or newer, with `pg_trgm` available. |
+| Postgres | Kamal accessory, or external | 15 or newer, with `pg_trgm` available. |
 
 Production must be served over **HTTPS**: the app sets `assume_ssl` and
 `force_ssl`, so its session and CSRF cookies are `Secure` and browsers drop
