@@ -78,4 +78,4 @@ gem "goodsorcery"
 gem "mcp", "1.13.1"
 
 # Pagination for the staff area's account and user lists [https://github.com/ddnexus/pagy]
-gem "pagy", "~> 43.8"
+gem "pagy", "~> 43.9"
